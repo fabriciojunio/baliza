@@ -1,11 +1,13 @@
 # Baliza
 
+*[Read this in English](README.en.md)*
+
 Diz quais vagas de um estacionamento estão livres, a partir do vídeo de uma
 câmera fixa. Sem sensor no piso, sem cabo novo, sem obra: a câmera que já
 está lá por causa da segurança enquadra dezenas de vagas ao mesmo tempo.
 
 Trabalho da disciplina de Visão Computacional, feito por Fabrício Júnio
-Almeida Dias, Camila Pereira Raimundo, Luan Miranda Padilha, Kauã Limão
+Almeida Dias, Camila Pereira Raimundo, Luan Padilha Miranda, Kauã Limão
 Nunes e Lucas Massamiti Tsuji
 
 ```
@@ -217,10 +219,10 @@ KOERICH, A. L. **PKLot: a robust dataset for parking lot classification**.
 Expert Systems with Applications, v. 42, n. 11, p. 4937-4949, 2015.
 Licença CC BY 4.0.
 
-##Integrantes
+## Integrantes
 
-Camila Pereira Raimundo /
-Fabrício Júnio Almeida Dias /
-Kauã Limão Nunes /
-Luan Padilha Miranda / 
-Lucas Massamiti Tsuji /
+- Camila Pereira Raimundo
+- Fabrício Júnio Almeida Dias
+- Kauã Limão Nunes
+- Luan Padilha Miranda
+- Lucas Massamiti Tsuji

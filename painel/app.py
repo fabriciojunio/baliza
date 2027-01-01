@@ -17,6 +17,7 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "src"))
 
+import altair as alt  # noqa: E402
 import cv2  # noqa: E402
 import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
@@ -25,6 +26,7 @@ from baliza.captura import abrir_fonte  # noqa: E402
 from baliza.desenho import anotar, legenda  # noqa: E402
 from baliza.deteccao import abrir_detector  # noqa: E402
 from baliza.envio import EXTENSOES, arquivo_temporario  # noqa: E402
+from baliza.indicadores import calcular  # noqa: E402
 from baliza.mapa import Mapa  # noqa: E402
 from baliza.registro import Registro  # noqa: E402
 from baliza.sistema import Baliza  # noqa: E402
@@ -84,26 +86,56 @@ def cartoes(resultado, mapa) -> None:
         coluna.metric(f"Setor {setor}", f"{livres}/{total}")
 
 
-def curva(banco: Path, camera: str) -> None:
+def uso(series, instantes) -> None:
+    """Os quatro números que respondem a quem cuida do pátio."""
+    resumo = calcular(series, instantes)
+    colunas = st.columns(4)
+    colunas[0].metric("Ocupação média", f"{resumo.ocupacao_media:.0%}")
+    colunas[1].metric(
+        f"Pico, às {resumo.pico_instante:%H:%M}", f"{resumo.pico_ocupadas} de {resumo.vagas}"
+    )
+    colunas[2].metric("Veículos por vaga", f"{resumo.rotatividade:.2f}".replace(".", ","))
+    if resumo.permanencia_mediana is None:
+        mediana = "indefinida"
+    else:
+        horas, minutos = divmod(round(resumo.permanencia_mediana), 60)
+        mediana = f"{horas} h {minutos:02d}"
+    colunas[3].metric(
+        "Permanência mediana", mediana,
+        help="Metade dos carros ficou menos que isto. Fica indefinida quando menos da metade"
+             " saiu durante a gravação.",
+    )
+
+
+def curva(banco: Path, camera: str, *, hora_da_foto: bool) -> None:
+    """Desenha a ocupação do histórico.
+
+    `hora_da_foto` diz se o carimbo das leituras é a hora em que a câmera fotografou. Num
+    vídeo processado agora ele é a hora do processamento, que leva um minuto; usá-la no
+    eixo daria a entender que o pátio encheu em um minuto. Nesse caso vale a ordem.
+    """
     if not banco.exists():
         return
     with Registro(banco) as registro:
         serie = registro.serie_ocupacao(camera)
+        series = registro.series(camera)
     if not serie:
         return
     tabela = pd.DataFrame(serie, columns=["instante", "ocupadas", "total"])
     tabela["ocupacao (%)"] = (tabela["ocupadas"] / tabela["total"] * 100).round(1)
-    # O eixo e a ordem da leitura, e não o relógio: processar um vídeo de
-    # arquivo leva um minuto, e carimbar o gráfico com a hora do processamento
-    # daria a entender que o pátio encheu em um minuto. O carimbo real fica no
-    # CSV, que e onde ele serve para alguma coisa.
-    tabela.insert(0, "leitura", range(1, len(tabela) + 1))
-    st.subheader("Ocupação ao longo da sequência")
-    st.line_chart(tabela.set_index("leitura")[["ocupacao (%)"]], height=240)
-    st.caption(
-        f"{len(tabela)} leituras, pico de {tabela['ocupadas'].max()} vagas ocupadas de"
-        f" {int(tabela['total'].iloc[0])}. Nos vídeos de demonstração cada leitura é uma"
-        f" foto tirada de 5 em 5 minutos, então a curva cobre o dia inteiro."
+    st.subheader("Ocupação ao longo do dia" if hora_da_foto else "Ocupação ao longo do vídeo")
+    if hora_da_foto:
+        tabela["instante"] = pd.to_datetime(tabela["instante"])
+        uso(series, [i.to_pydatetime() for i in tabela["instante"]])
+        eixo = alt.X("instante:T", title=None, axis=alt.Axis(format="%Hh", tickCount="hour"))
+    else:
+        tabela.insert(0, "leitura", range(1, len(tabela) + 1))
+        eixo = alt.X("leitura:Q", title="leitura")
+    st.altair_chart(
+        alt.Chart(tabela, height=240)
+        .mark_line(strokeWidth=2)
+        .encode(x=eixo, y=alt.Y("ocupacao (%):Q", title="vagas ocupadas (%)")),
+        use_container_width=True,
     )
     st.download_button(
         "Baixar histórico em CSV",
@@ -204,7 +236,7 @@ def processar(caminho: Path) -> None:
 
     barra.empty()
     st.success(f"{lidos} quadros processados.")
-    curva(banco, mapa.camera)
+    curva(banco, mapa.camera, hora_da_foto=False)
 
 
 alvo = None
@@ -235,7 +267,7 @@ else:
         st.info(f"Mostrando o histórico da última execução gravada, "
                 f"feita com o detector **{modo}**. Clique em Processar para "
                 f"rodar agora.")
-        curva(historico, mapa.camera)
+        curva(historico, mapa.camera, hora_da_foto=True)
     else:
         st.info("Clique em **Processar** para rodar este detector nesta câmera. "
                 "Não há execução gravada com essa combinação.")

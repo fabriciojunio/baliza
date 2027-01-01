@@ -62,4 +62,4 @@ def test_vagas_diferentes_tem_historicos_independentes():
     ])
     for _ in range(3):
         saida = s.aplicar(entrada)
-    assert [l.estado for l in saida.leituras] == [Estado.OCUPADA, Estado.LIVRE]
+    assert [leitura.estado for leitura in saida.leituras] == [Estado.OCUPADA, Estado.LIVRE]

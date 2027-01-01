@@ -29,6 +29,9 @@ CREATE INDEX IF NOT EXISTS idx_leitura_vaga ON leitura (camera, vaga_id, instant
 """
 
 
+COLUNAS = ("camera", "vaga_id", "estado", "confianca", "cobertura", "instante")
+
+
 def agora() -> str:
     # Milissegundos, e não segundos: o sistema chega a ler mais de um quadro
     # por segundo, e dois quadros com o mesmo carimbo viram uma leitura so na
@@ -58,8 +61,8 @@ class Registro:
     def gravar(self, camera: str, resultado: Resultado, instante: str | None = None) -> int:
         instante = instante or agora()
         linhas = [
-            (camera, l.vaga_id, str(l.estado), l.confianca, l.cobertura, instante)
-            for l in resultado.leituras
+            (camera, leitura.vaga_id, str(leitura.estado), leitura.confianca, leitura.cobertura, instante)
+            for leitura in resultado.leituras
         ]
         with closing(self.conexao.cursor()) as cursor:
             cursor.executemany(
@@ -96,7 +99,7 @@ class Registro:
             " GROUP BY instante ORDER BY instante",
             (str(Estado.OCUPADA), camera),
         ).fetchall()
-        return [(l["instante"], int(l["ocupadas"]), int(l["total"])) for l in linhas]
+        return [(linha["instante"], int(linha["ocupadas"]), int(linha["total"])) for linha in linhas]
 
     def cameras(self) -> list[str]:
         linhas = self.conexao.execute(
@@ -107,7 +110,7 @@ class Registro:
     def exportar_csv(self, caminho: str | Path, camera: str | None = None) -> int:
         import csv
 
-        consulta = "SELECT camera, vaga_id, estado, confianca, cobertura, instante FROM leitura"
+        consulta = f"SELECT {', '.join(COLUNAS)} FROM leitura"
         parametros: tuple = ()
         if camera:
             consulta += " WHERE camera = ?"
@@ -119,9 +122,7 @@ class Registro:
         caminho.parent.mkdir(parents=True, exist_ok=True)
         with caminho.open("w", newline="", encoding="utf-8") as arquivo:
             escritor = csv.writer(arquivo)
-            escritor.writerow(
-                ["camera", "vaga", "estado", "confianca", "cobertura", "instante"]
-            )
+            escritor.writerow(["camera", "vaga", "estado", "confianca", "cobertura", "instante"])
             for linha in linhas:
-                escritor.writerow([linha[c] for c in linha.keys()])
+                escritor.writerow([linha[c] for c in COLUNAS])
         return len(linhas)

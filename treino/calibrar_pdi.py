@@ -172,7 +172,7 @@ def calibrar(treino: np.ndarray, y: np.ndarray) -> Calibracao:
         for combo in itertools.combinations(range(5), k):
             for sinais in itertools.product((1.0, -1.0), repeat=k):
                 w = np.zeros(5)
-                for i, s in zip(combo, sinais):
+                for i, s in zip(combo, sinais, strict=True):
                     w[i] = s
                 pont = z @ w
                 t, a = _melhor_limiar(pont, y)
@@ -273,7 +273,7 @@ def main() -> int:
     usados = [cols[i] for i in np.nonzero(cal.pesos)[0]]
     print(f"\n== calibracao escolhida ==")
     print(f"  medidas usadas: {usados}")
-    print(f"  pesos:  {dict(zip(cols, cal.pesos.round(2)))}")
+    print(f"  pesos:  {dict(zip(cols, cal.pesos.round(2), strict=True))}")
     print(f"  limiar: {cal.limiar:.4f}")
     print(f"  acuracia no treino: {cal.acuracia_de_treino:.4f}")
 

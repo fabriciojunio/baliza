@@ -153,10 +153,7 @@ def _canny_automatico(img: np.ndarray, sigma: float = 0.33) -> np.ndarray:
 
 def medir(recorte: np.ndarray) -> Medidas:
     """Extrai as cinco medidas de um recorte já retificado."""
-    if recorte.ndim == 3:
-        cinza = cv2.cvtColor(recorte, cv2.COLOR_BGR2GRAY)
-    else:
-        cinza = recorte
+    cinza = cv2.cvtColor(recorte, cv2.COLOR_BGR2GRAY) if recorte.ndim == 3 else recorte
     cinza = _clahe(cinza)
     suave = cv2.GaussianBlur(cinza, (3, 3), 0)
 
@@ -376,7 +373,7 @@ class DetectorClassico:
         """
         ocupadas, medidas, _ = self.estados(quadro, vagas)
         saida: list[Deteccao] = []
-        for vaga, ocup, m in zip(vagas, ocupadas, medidas):
+        for vaga, ocup, m in zip(vagas, ocupadas, medidas, strict=True):
             if not ocup:
                 continue
             x1, y1, x2, y2 = vaga.envolvente

@@ -84,7 +84,7 @@ def montar_video(fotos: list[pklot.Foto], saida: Path, fps: int = 8) -> int:
     altura, largura = primeiro.shape[:2]
     saida.parent.mkdir(parents=True, exist_ok=True)
     escritor = cv2.VideoWriter(
-        str(saida), cv2.VideoWriter_fourcc(*"mp4v"), fps, (largura, altura)
+        str(saida), cv2.VideoWriter.fourcc(*"mp4v"), fps, (largura, altura)
     )
     escritas = 0
     for foto in fotos:
@@ -219,8 +219,8 @@ def main() -> int:
 
     grade = None
     if args.janelas:
-        c, l = args.janelas.lower().split("x")
-        grade = (int(c), int(l))
+        c, linhas_grade = args.janelas.lower().split("x")
+        grade = (int(c), int(linhas_grade))
 
     relatorio = {}
     if args.parte in ("videos", "tudo"):

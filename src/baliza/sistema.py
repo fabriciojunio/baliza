@@ -22,7 +22,7 @@ class Baliza:
     def __init__(
         self,
         mapa: Mapa,
-        detector: DetectorBase,
+        detector: DetectorBase | DetectorClassico,
         limiar: float = LIMIAR_COBERTURA,
         janela_suavizacao: int = 5,
         registro: Registro | None = None,
@@ -46,7 +46,7 @@ class Baliza:
                 leituras=[
                     Leitura(vaga.id, Estado.OCUPADA if ocupada else Estado.LIVRE,
                             classe_detectada="veiculo_por_pdi" if ocupada else None)
-                    for vaga, ocupada in zip(self.mapa, ocupadas)
+                    for vaga, ocupada in zip(self.mapa, ocupadas, strict=True)
                 ],
                 ms_inferencia=self.detector.ms_ultima_inferencia,
             )
@@ -94,7 +94,7 @@ class Baliza:
                         fps = fonte.fps if fonte.fps and fonte.fps > 1 else 5.0
                         escritor = cv2.VideoWriter(
                             str(gravar),
-                            cv2.VideoWriter_fourcc(*"mp4v"),
+                            cv2.VideoWriter.fourcc(*"mp4v"),
                             fps,
                             (largura, altura),
                         )

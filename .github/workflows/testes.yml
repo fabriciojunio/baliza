@@ -38,9 +38,9 @@ jobs:
           pip install "opencv-python-headless>=4.8,<5" numpy streamlit pandas altair pytest pytest-cov
 
       # Os testes marcados como `lento` rodam o YOLO de verdade sobre imagem do
-      # pacote de demonstracao. Ficam de fora da integracao continua por tempo,
-      # nao por serem dispensaveis: eles rodam na maquina antes de publicar, e o
-      # resultado deles esta em docs/DETECTOR-CLASSICO.md.
+      # pacote de demonstração. Ficam de fora daqui pelo tempo, e não por serem
+      # dispensáveis: eles rodam na máquina antes de publicar.
+      #
       # A cobertura abaixo de 80% derruba a esteira. Ela vale para o pacote, e não para
       # os scripts de treino, que dependem da base PKLot inteira e não cabem aqui.
       - name: testes

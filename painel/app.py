@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import sys
-import tempfile
+from contextlib import nullcontext
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -24,6 +24,7 @@ import streamlit as st  # noqa: E402
 from baliza.captura import abrir_fonte  # noqa: E402
 from baliza.desenho import anotar, legenda  # noqa: E402
 from baliza.deteccao import abrir_detector  # noqa: E402
+from baliza.envio import EXTENSOES, arquivo_temporario  # noqa: E402
 from baliza.mapa import Mapa  # noqa: E402
 from baliza.registro import Registro  # noqa: E402
 from baliza.sistema import Baliza  # noqa: E402
@@ -78,7 +79,7 @@ def cartoes(resultado, mapa) -> None:
     colunas[1].metric("Ocupadas", resultado.ocupadas)
     colunas[2].metric("Sem leitura", resultado.sem_leitura)
     for coluna, (setor, (livres, total)) in zip(
-        colunas[3:], resultado.por_setor(mapa.por_id).items()
+        colunas[3:], resultado.por_setor(mapa.por_id).items(), strict=False
     ):
         coluna.metric(f"Setor {setor}", f"{livres}/{total}")
 
@@ -172,24 +173,7 @@ st.write(
 sistema = carregar_sistema(str(escolhido), modo, pesos, tamanho, limiar, janelas)
 sistema.mapa = mapa
 
-alvo = None
-if origem == "Vídeo de demonstração":
-    video = DEMO / "patios" / f"{escolhido.stem}.mp4"
-    alvo = str(video) if video.exists() else None
-    if alvo is None:
-        st.warning("Vídeo de demonstração não encontrado.")
-else:
-    enviado = st.file_uploader(
-        "Arquivo", type=["jpg", "jpeg", "png", "mp4", "avi", "mkv"]
-    )
-    if enviado is not None:
-        sufixo = Path(enviado.name).suffix
-        temporario = tempfile.NamedTemporaryFile(delete=False, suffix=sufixo)
-        temporario.write(enviado.read())
-        temporario.close()
-        alvo = temporario.name
-
-if alvo and st.button("Processar", type="primary"):
+def processar(caminho: Path) -> None:
     painel_imagem = st.empty()
     painel_cartoes = st.empty()
     barra = st.progress(0.0)
@@ -198,29 +182,49 @@ if alvo and st.button("Processar", type="primary"):
     if banco.exists():
         banco.unlink()
 
-    registro = Registro(banco)
-    sistema.registro = registro
-    fonte = abrir_fonte(alvo)
-    total = min(int(quadros_max), fonte.total_quadros or int(quadros_max))
+    # O sistema fica guardado entre um clique e outro. Sem isto, o voto de maioria do
+    # vídeo anterior decidiria os primeiros quadros deste.
+    sistema.reiniciar()
     lidos = 0
+    with Registro(banco) as registro, abrir_fonte(str(caminho)) as fonte:
+        total = min(int(quadros_max), fonte.total_quadros or int(quadros_max))
+        for _, quadro in fonte.quadros():
+            resultado = sistema.processar(quadro)
+            registro.gravar(mapa.camera, resultado)
+            anotado = legenda(anotar(quadro, mapa, resultado))
+            painel_imagem.image(
+                cv2.cvtColor(anotado, cv2.COLOR_BGR2RGB), use_container_width=True
+            )
+            with painel_cartoes.container():
+                cartoes(resultado, mapa)
+            lidos += 1
+            barra.progress(min(1.0, lidos / total))
+            if lidos >= quadros_max:
+                break
 
-    for indice, quadro in fonte.quadros():
-        resultado = sistema.processar(quadro)
-        registro.gravar(mapa.camera, resultado)
-        anotado = legenda(anotar(quadro, mapa, resultado))
-        painel_imagem.image(cv2.cvtColor(anotado, cv2.COLOR_BGR2RGB), use_container_width=True)
-        with painel_cartoes.container():
-            cartoes(resultado, mapa)
-        lidos += 1
-        barra.progress(min(1.0, lidos / total))
-        if lidos >= quadros_max:
-            break
-
-    fonte.fechar()
-    registro.fechar()
     barra.empty()
     st.success(f"{lidos} quadros processados.")
     curva(banco, mapa.camera)
+
+
+alvo = None
+if origem == "Vídeo de demonstração":
+    video = DEMO / "patios" / f"{escolhido.stem}.mp4"
+    if video.exists():
+        alvo = nullcontext(video)
+    else:
+        st.warning("Vídeo de demonstração não encontrado.")
+else:
+    enviado = st.file_uploader("Arquivo", type=sorted(e.lstrip(".") for e in EXTENSOES))
+    if enviado is not None:
+        alvo = arquivo_temporario(enviado.name, enviado.getvalue())
+
+if alvo is not None and st.button("Processar", type="primary"):
+    try:
+        with alvo as caminho:
+            processar(caminho)
+    except (OSError, ValueError) as erro:
+        st.error(f"Não foi possível ler o arquivo: {erro}")
 else:
     # A curva gravada precisa ter saído do MESMO detector que está marcado ao
     # lado. Abrir a PUCPR com "vagas" selecionado e mostrar a curva do detector

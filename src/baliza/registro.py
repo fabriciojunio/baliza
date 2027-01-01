@@ -101,6 +101,26 @@ class Registro:
         ).fetchall()
         return [(linha["instante"], int(linha["ocupadas"]), int(linha["total"])) for linha in linhas]
 
+    def series(self, camera: str) -> dict[str, list[Estado]]:
+        """Vaga -> estados na ordem do tempo, todas com o mesmo comprimento.
+
+        Vaga que não apareceu num instante entra como sem leitura, para que a posição
+        na lista signifique o mesmo momento em todas.
+        """
+        linhas = self.conexao.execute(
+            "SELECT DENSE_RANK() OVER (ORDER BY instante) - 1 AS posicao, vaga_id, estado"
+            "  FROM leitura WHERE camera = ? ORDER BY instante, id",
+            (camera,),
+        ).fetchall()
+        if not linhas:
+            return {}
+        total = linhas[-1]["posicao"] + 1
+        saida: dict[str, list[Estado]] = {}
+        for linha in linhas:
+            estados = saida.setdefault(linha["vaga_id"], [Estado.SEM_LEITURA] * total)
+            estados[linha["posicao"]] = Estado(linha["estado"])
+        return saida
+
     def cameras(self) -> list[str]:
         linhas = self.conexao.execute(
             "SELECT DISTINCT camera FROM leitura ORDER BY camera"

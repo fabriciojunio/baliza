@@ -14,12 +14,11 @@ import shutil
 from pathlib import Path
 
 import cv2
+import divisao
 
 from baliza.geometria import envolvente
 from baliza.pklot import ler_anotacao
 from baliza.tipos import Estado
-
-import divisao
 
 CLASSES = ["vaga-livre", "vaga-ocupada"]
 

@@ -1,11 +1,10 @@
 import json
 
 import pytest
+from conftest import vaga_retangular
 
 from baliza.mapa import Mapa, MapaInvalido, dividir_em_setores
 from baliza.tipos import Vaga
-
-from conftest import vaga_retangular
 
 
 def test_mapa_sem_vaga_e_rejeitado():

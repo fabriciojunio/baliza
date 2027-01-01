@@ -17,13 +17,12 @@ import random
 from pathlib import Path
 
 import cv2
+import divisao
 
 from baliza import pklot
 from baliza.deteccao import abrir_detector
 from baliza.geometria import fracao_coberta
 from baliza.tipos import Estado
-
-import divisao
 
 TETO_FALSO_LIVRE = 0.03
 

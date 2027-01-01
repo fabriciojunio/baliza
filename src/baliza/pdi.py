@@ -242,7 +242,7 @@ class Calibracao:
         }
 
     @staticmethod
-    def de_dict(d: dict) -> "Calibracao":
+    def de_dict(d: dict) -> Calibracao:
         if not isinstance(d, dict) or "normalizacao" not in d:
             raise ValueError(
                 "calibracao sem normalizacao declarada; gere novamente com "

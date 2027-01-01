@@ -49,7 +49,7 @@ class Registro:
         self.conexao.executescript(ESQUEMA)
         self.conexao.commit()
 
-    def __enter__(self) -> "Registro":
+    def __enter__(self) -> Registro:
         return self
 
     def __exit__(self, *_) -> None:

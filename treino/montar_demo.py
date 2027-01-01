@@ -17,8 +17,8 @@ import shutil
 from pathlib import Path
 
 import cv2
-
 import divisao
+
 from baliza import pklot
 from baliza.mapa import dividir_em_setores
 from baliza.tipos import Estado

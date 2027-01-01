@@ -24,9 +24,9 @@ import json
 from pathlib import Path
 
 import cv2
-
 import divisao
 import montar_demo
+
 from baliza import pklot
 from baliza.deteccao import abrir_detector
 from baliza.mapa import Mapa

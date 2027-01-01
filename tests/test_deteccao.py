@@ -1,4 +1,3 @@
-import numpy as np
 import pytest
 
 from baliza.deteccao import (
@@ -85,8 +84,9 @@ def test_grade_invalida():
 @pytest.mark.lento
 def test_modelo_de_verdade_acha_carro_no_patio():
     """Roda o YOLO mesmo, numa foto do pacote de demonstracao."""
-    import cv2
     from pathlib import Path
+
+    import cv2
 
     # rglob, e nao glob: as fotos ficam em demo/fotos/<apelido>/, separadas por
     # camera. Com glob simples este teste passou meses pulando calado.

@@ -83,7 +83,7 @@ class Mapa:
         )
 
     @classmethod
-    def de_dicionario(cls, dados: dict) -> "Mapa":
+    def de_dicionario(cls, dados: dict) -> Mapa:
         try:
             vagas = [
                 Vaga(
@@ -105,7 +105,7 @@ class Mapa:
         )
 
     @classmethod
-    def carregar(cls, caminho: str | Path) -> "Mapa":
+    def carregar(cls, caminho: str | Path) -> Mapa:
         caminho = Path(caminho)
         if not caminho.exists():
             raise FileNotFoundError(f"mapa nao encontrado: {caminho}")

@@ -125,7 +125,8 @@ def nms(deteccoes: list[Deteccao], limiar_iou: float = 0.55) -> list[Deteccao]:
     O mesmo carro aparece em duas janelas vizinhas quando cai na faixa de
     sobreposição, e sem isso ele viraria dois carros.
     """
-    from .geometria import caixa_para_poligono, iou as iou_poligono
+    from .geometria import caixa_para_poligono
+    from .geometria import iou as iou_poligono
 
     ordenadas = sorted(deteccoes, key=lambda d: d.confianca, reverse=True)
     mantidas: list[Deteccao] = []

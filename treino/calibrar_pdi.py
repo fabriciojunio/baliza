@@ -271,7 +271,7 @@ def main() -> int:
     cal.normalizacao = modo_norm
     cal.camera_de_treino = "+".join(sorted(treino["camera"].unique()))
     usados = [cols[i] for i in np.nonzero(cal.pesos)[0]]
-    print(f"\n== calibracao escolhida ==")
+    print("\n== calibracao escolhida ==")
     print(f"  medidas usadas: {usados}")
     print(f"  pesos:  {dict(zip(cols, cal.pesos.round(2), strict=True))}")
     print(f"  limiar: {cal.limiar:.4f}")

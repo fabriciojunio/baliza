@@ -19,13 +19,12 @@ import time
 from pathlib import Path
 
 import cv2
+import divisao
 
 from baliza import pklot
 from baliza.deteccao import abrir_detector
 from baliza.ocupacao import decidir_por_vaga, decidir_por_veiculo
 from baliza.tipos import Estado
-
-import divisao
 
 
 def matriz_vazia() -> dict[str, int]:

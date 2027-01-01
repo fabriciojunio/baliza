@@ -1,8 +1,8 @@
+from conftest import DetectorFalso
+
 from baliza.registro import Registro
 from baliza.sistema import Baliza
 from baliza.tipos import Deteccao, Estado
-
-from conftest import DetectorFalso
 
 
 def test_processa_um_quadro(quadro, mapa_de_quatro):

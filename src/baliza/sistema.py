@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 
 from .captura import Fonte
-from .deteccao import DetectorBase, DetectorVagas
 from .desenho import anotar, legenda
+from .deteccao import DetectorBase, DetectorVagas
 from .mapa import Mapa
 from .ocupacao import LIMIAR_COBERTURA, decidir_por_vaga, decidir_por_veiculo
 from .pdi import DetectorClassico

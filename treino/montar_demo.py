@@ -243,6 +243,12 @@ def main() -> int:
             anterior[chave] = valor
     caminho.write_text(json.dumps(anterior, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\n{caminho}")
+
+    # Com --limite o histórico fica menor que o vídeo, e as horas não casariam.
+    if args.parte in ("anotado", "tudo") and args.limite is None:
+        import ler_horarios
+
+        return ler_horarios.main()
     return 0
 
 

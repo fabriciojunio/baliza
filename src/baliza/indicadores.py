@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from .tipos import Estado
 
@@ -28,11 +28,17 @@ Serie = Sequence[Estado]
 
 @dataclass(frozen=True)
 class Permanencia:
-    """Um trecho contínuo de ocupação de uma vaga, medido em leituras."""
+    """Um trecho contínuo de ocupação de uma vaga.
+
+    `minutos` vai da leitura em que o carro apareceu até a leitura em que a vaga foi
+    vista livre. Como ninguém olhou entre uma leitura e outra, o erro é de até um
+    intervalo em cada ponta. Sem saída vista, conta até a última leitura.
+    """
 
     vaga_id: str
     inicio: int
     leituras: int
+    minutos: float
     chegada_vista: bool
     saida_vista: bool
 
@@ -43,10 +49,10 @@ class Indicadores:
     vagas: int
     ocupacao_media: float
     pico_ocupadas: int
-    pico_leitura: int
+    pico_instante: datetime
     chegadas: int
     rotatividade: float
-    permanencia_mediana: float | None
+    permanencia_mediana: float | None  # em minutos
     ja_estavam: int
     ainda_estao: int
     nunca_usadas: tuple[str, ...]
@@ -95,18 +101,24 @@ def limpar(serie: Serie, minimo: int = 2) -> list[bool | None]:
     return [valor for valor, tamanho in trechos for _ in range(tamanho)]
 
 
-def permanencias(vaga_id: str, serie: Serie, minimo: int = 2) -> list[Permanencia]:
+def permanencias(
+    vaga_id: str, serie: Serie, instantes: Sequence[datetime], minimo: int = 2
+) -> list[Permanencia]:
     """Cada passagem de veículo por uma vaga, na ordem em que aconteceu."""
+    if len(serie) != len(instantes):
+        raise ValueError("serie e instantes precisam ter o mesmo tamanho")
     saida = []
     posicao = 0
     trechos = _trechos(limpar(serie, minimo))
     for i, (ocupada, tamanho) in enumerate(trechos):
         if ocupada:
+            fim = min(posicao + tamanho, len(instantes) - 1)
             saida.append(
                 Permanencia(
                     vaga_id=vaga_id,
                     inicio=posicao,
                     leituras=tamanho,
+                    minutos=(instantes[fim] - instantes[posicao]).total_seconds() / 60,
                     # Antes dele precisa haver uma vaga vista livre, e não o começo do
                     # vídeo nem uma vaga que ninguém conseguiu ler.
                     chegada_vista=i > 0 and trechos[i - 1][0] is False,
@@ -117,7 +129,7 @@ def permanencias(vaga_id: str, serie: Serie, minimo: int = 2) -> list[Permanenci
     return saida
 
 
-def mediana_com_censura(duracoes: Sequence[int], saiu: Sequence[bool]) -> float | None:
+def mediana_com_censura(duracoes: Sequence[float], saiu: Sequence[bool]) -> float | None:
     """Mediana de Kaplan e Meier. None quando menos da metade saiu durante o vídeo."""
     if len(duracoes) != len(saiu):
         raise ValueError("duracoes e saiu precisam ter o mesmo tamanho")
@@ -132,19 +144,24 @@ def mediana_com_censura(duracoes: Sequence[int], saiu: Sequence[bool]) -> float 
     return None
 
 
-def calcular(series: Mapping[str, Serie], minimo: int = 2) -> Indicadores:
-    """Resume o pátio. Tempos saem em leituras; quem sabe o intervalo converte."""
-    tamanhos = {len(serie) for serie in series.values()}
-    if not series or tamanhos == {0}:
+def calcular(
+    series: Mapping[str, Serie], instantes: Sequence[datetime], minimo: int = 2
+) -> Indicadores:
+    """Resume o uso do pátio no período gravado."""
+    total = len(instantes)
+    if not series or not total:
         raise ValueError("não há leituras para resumir")
-    if len(tamanhos) > 1:
-        raise ValueError("as vagas têm quantidades diferentes de leituras")
-    total = tamanhos.pop()
+    if any(len(serie) != total for serie in series.values()):
+        raise ValueError("cada vaga precisa ter o mesmo tamanho que instantes")
 
     limpas = {vaga: limpar(serie, minimo) for vaga, serie in series.items()}
     por_leitura = [sum(1 for s in limpas.values() if s[i]) for i in range(total)]
     conhecidas = sum(1 for s in limpas.values() for valor in s if valor is not None)
-    todas = [p for vaga, serie in series.items() for p in permanencias(vaga, serie, minimo)]
+    todas = [
+        p
+        for vaga, serie in series.items()
+        for p in permanencias(vaga, serie, instantes, minimo)
+    ]
     chegadas = [p for p in todas if p.chegada_vista]
     usadas = {p.vaga_id for p in todas}
     pico = max(por_leitura)
@@ -154,11 +171,11 @@ def calcular(series: Mapping[str, Serie], minimo: int = 2) -> Indicadores:
         vagas=len(series),
         ocupacao_media=sum(por_leitura) / conhecidas if conhecidas else 0.0,
         pico_ocupadas=pico,
-        pico_leitura=por_leitura.index(pico),
+        pico_instante=instantes[por_leitura.index(pico)],
         chegadas=len(chegadas),
         rotatividade=len(todas) / len(series),
         permanencia_mediana=mediana_com_censura(
-            [p.leituras for p in chegadas], [p.saida_vista for p in chegadas]
+            [p.minutos for p in chegadas], [p.saida_vista for p in chegadas]
         ),
         ja_estavam=sum(1 for p in todas if not p.chegada_vista),
         ainda_estao=sum(1 for p in todas if not p.saida_vista),
@@ -169,18 +186,15 @@ def calcular(series: Mapping[str, Serie], minimo: int = 2) -> Indicadores:
 
 
 def ocupacao_por_hora(
-    series: Mapping[str, Serie], inicio: datetime, intervalo: timedelta, minimo: int = 2
+    series: Mapping[str, Serie], instantes: Sequence[datetime], minimo: int = 2
 ) -> dict[int, float]:
-    """Hora do dia -> fração média de vagas ocupadas naquela hora."""
-    if intervalo <= timedelta(0):
-        raise ValueError("o intervalo entre leituras precisa ser positivo")
+    """Hora do dia -> fração média de vagas ocupadas nas leituras daquela hora."""
     ocupadas: dict[int, int] = {}
     lidas: dict[int, int] = {}
     for serie in series.values():
-        for i, valor in enumerate(limpar(serie, minimo)):
+        for instante, valor in zip(instantes, limpar(serie, minimo), strict=True):
             if valor is None:
                 continue
-            hora = (inicio + i * intervalo).hour
-            lidas[hora] = lidas.get(hora, 0) + 1
-            ocupadas[hora] = ocupadas.get(hora, 0) + int(valor)
+            lidas[instante.hour] = lidas.get(instante.hour, 0) + 1
+            ocupadas[instante.hour] = ocupadas.get(instante.hour, 0) + int(valor)
     return {hora: ocupadas[hora] / lidas[hora] for hora in sorted(lidas)}

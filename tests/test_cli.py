@@ -224,3 +224,41 @@ def test_csv_sai_mesmo_sem_pedir_banco(tmp_path, mapa_de_quatro, quadro):
     assert main(["rodar", str(imagem), "--mapa", str(mapa), "--detector", "classico",
                  "--pesos", str(calibracao), "--csv", str(saida)]) == 0
     assert len(saida.read_text(encoding="utf-8").splitlines()) == 5
+
+
+HORAS = [f"2013-01-17T{h}:00" for h in ("10:50", "10:55", "11:00", "11:05")]
+
+
+def _historico(caminho, cameras=("patio",)):
+    from baliza.registro import Registro
+    from baliza.tipos import Estado, Leitura, Resultado
+
+    with Registro(caminho) as registro:
+        for camera in cameras:
+            for i, estado in enumerate("-oo-"):
+                leitura = Leitura("1", Estado.OCUPADA if estado == "o" else Estado.LIVRE)
+                registro.gravar(camera, Resultado([leitura]), HORAS[i])
+    return str(caminho)
+
+
+def test_indicadores_mostra_o_resumo(tmp_path, capsys):
+    assert main(["indicadores", _historico(tmp_path / "h.db")]) == 0
+    saida = capsys.readouterr().out
+    assert "ocupação média: 50.0%" in saida
+    assert "pico: 1 de 1 vagas, às 10:55" in saida
+    assert "permanência mediana: 10 min" in saida
+    assert "  10h   50.0%" in saida
+
+
+def test_indicadores_pede_a_camera_quando_ha_mais_de_uma(tmp_path, capsys):
+    banco = _historico(tmp_path / "h.db", ("norte", "sul"))
+    assert main(["indicadores", banco]) == 2
+    assert "norte, sul" in capsys.readouterr().err
+    assert main(["indicadores", banco, "--camera", "sul"]) == 0
+
+
+def test_indicadores_sem_arquivo_nao_cria_banco_vazio(tmp_path, capsys):
+    ausente = tmp_path / "nada.db"
+    assert main(["indicadores", str(ausente)]) == 2
+    assert "não encontrado" in capsys.readouterr().err
+    assert not ausente.exists()

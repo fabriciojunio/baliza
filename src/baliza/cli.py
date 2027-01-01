@@ -3,6 +3,7 @@
     baliza rodar demo/patios/ufpr04_dia.mp4 --mapa demo/mapas/ufpr04.json
     baliza rodar 0 --mapa meu_patio.json --mostrar
     baliza mapa-do-pklot dados/PKLot ... --saida demo/mapas/ufpr04.json
+    baliza indicadores demo/historico/ufpr04.db
     baliza demonstracao
 """
 
@@ -10,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import datetime
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -181,6 +183,53 @@ def _comando_demonstracao(args) -> int:
     return 0
 
 
+def _tempo(minutos: float | None) -> str:
+    if minutos is None:
+        return "não dá para saber, porque menos da metade saiu durante a gravação"
+    horas, resto = divmod(round(minutos), 60)
+    return f"{horas} h {resto:02d} min" if horas else f"{resto} min"
+
+
+def _comando_indicadores(args) -> int:
+    """Lê um histórico gravado e diz como o pátio foi usado."""
+    from .indicadores import calcular, ocupacao_por_hora
+    from .registro import Registro
+
+    if not Path(args.banco).is_file():
+        print(f"erro: histórico não encontrado: {args.banco}", file=sys.stderr)
+        return 2
+    with Registro(args.banco) as registro:
+        cameras = registro.cameras()
+        camera = args.camera or (cameras[0] if len(cameras) == 1 else None)
+        if camera not in cameras:
+            print(f"erro: escolha a câmera com --camera: {', '.join(cameras)}", file=sys.stderr)
+            return 2
+        series = registro.series(camera)
+        instantes = [datetime.fromisoformat(i) for i in registro.instantes(camera)]
+
+    resumo = calcular(series, instantes, minimo=args.minimo)
+    print(f"câmera {camera}, {resumo.vagas} vagas, {resumo.leituras} leituras")
+    print(f"período: {instantes[0]:%d/%m/%Y %H:%M} a {instantes[-1]:%d/%m/%Y %H:%M}")
+    print(f"ocupação média: {resumo.ocupacao_media:.1%}")
+    print(
+        f"pico: {resumo.pico_ocupadas} de {resumo.vagas} vagas,"
+        f" às {resumo.pico_instante:%H:%M}"
+    )
+    print(f"veículos por vaga: {resumo.rotatividade:.2f}")
+    print(f"permanência mediana: {_tempo(resumo.permanencia_mediana)}")
+    print(
+        f"chegadas vistas: {resumo.chegadas}; já estavam: {resumo.ja_estavam};"
+        f" ainda estavam no fim: {resumo.ainda_estao}"
+    )
+    print(f"vagas que ninguém usou: {len(resumo.nunca_usadas)}")
+    if resumo.sem_leitura:
+        print(f"leituras sem resposta do detector: {resumo.sem_leitura:.1%}")
+    print("\nocupação por hora")
+    for hora, fracao in ocupacao_por_hora(series, instantes, minimo=args.minimo).items():
+        print(f"  {hora:02d}h  {fracao:6.1%}  {'#' * round(fracao * 40)}")
+    return 0
+
+
 def _grade(texto: str) -> tuple[int, int]:
     try:
         colunas, linhas = texto.lower().split("x")
@@ -225,6 +274,13 @@ def construir_parser() -> argparse.ArgumentParser:
     mapa.add_argument("--setores", type=int, default=3)
     mapa.add_argument("--saida", required=True)
     mapa.set_defaults(funcao=_comando_mapa_pklot)
+
+    resumo = sub.add_parser("indicadores", help="resume o uso do pátio a partir do histórico")
+    resumo.add_argument("banco", help="arquivo SQLite gravado com --banco")
+    resumo.add_argument("--camera", default=None, help="obrigatória se o banco tiver mais de uma")
+    resumo.add_argument("--minimo", type=int, choices=range(1, 61), metavar="1-60", default=2,
+                        help="trecho mais curto que isto é tratado como erro de leitura")
+    resumo.set_defaults(funcao=_comando_indicadores)
 
     demo = sub.add_parser("demonstracao", help="roda o pacote de demonstracao")
     demo.add_argument("--pasta", default=None)

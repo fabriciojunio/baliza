@@ -37,6 +37,11 @@ class Baliza:
     def por_vaga(self) -> bool:
         return isinstance(self.detector, DetectorVagas)
 
+    def reiniciar(self) -> None:
+        """Esquece as leituras anteriores, para começar outro vídeo do zero."""
+        if self.suavizador is not None:
+            self.suavizador.esquecer()
+
     def processar(self, quadro: np.ndarray, suavizar: bool = True) -> Resultado:
         if isinstance(self.detector, DetectorClassico):
             # A PDI já decide cada polígono. Converter a decisão em caixa e
@@ -72,6 +77,8 @@ class Baliza:
     ) -> list[Resultado]:
         """Processa a fonte inteira. Devolve um resultado por quadro lido."""
         import cv2
+
+        self.reiniciar()
 
         resultados: list[Resultado] = []
         escritor = None

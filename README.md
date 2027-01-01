@@ -15,6 +15,7 @@ baliza demonstracao                                   # roda o pacote que vem ju
 baliza rodar demo/patios/ufpr04.mp4 --mapa demo/mapas/ufpr04.json --mostrar
 baliza rodar 0 --mapa meu_patio.json --mostrar        # camera ao vivo
 streamlit run painel/app.py                           # painel no navegador
+baliza indicadores demo/historico/ufpr04.db           # como o pátio foi usado
 ```
 
 Uma janela abre mostrando o pátio com cada vaga contornada, verde para livre
@@ -118,6 +119,18 @@ anotar uma vaga num quadro, e leitura sem gabarito não entra na conta. Isso
 atinge 0,99% dos pares na UFPR04 e 0,04% nas outras duas, e está registrado em
 `sem_gabarito` no mesmo arquivo.
 
+## Como o pátio foi usado
+
+O histórico responde a mais do que "quantas vagas estão livres". O comando `indicadores` e o
+painel mostram a que horas enche, quanto tempo o carro fica e que vaga ninguém usa.
+
+![Ocupação por hora na PUCPR segundo cada detector](docs/figuras/indicadores-pucpr.svg)
+
+A figura é também o melhor motivo para medir o detector antes de confiar nele. No mesmo pátio e
+no mesmo dia, o detector que acerta 98,0% das vagas encontrou ocupação média de 67,8%. O que
+acerta 43,5% encontrou 12,5%, com trinta vagas que ninguém teria usado e o pico na hora em que o
+pátio esvazia. A conta inteira está em [docs/INDICADORES.md](docs/INDICADORES.md).
+
 ## O mapa de vagas
 
 O sistema precisa saber onde fica cada vaga no quadro. Isso é um arquivo
@@ -201,8 +214,8 @@ e treine com o novo `pklot.yaml`. Os diretórios e pesos históricos são preser
 ## Testes
 
 ```
-pytest                      # a suíte inteira, 111 testes
-pytest -m "not lento"       # pula o único que carrega o modelo de verdade
+pytest                      # a suíte inteira, 241 testes
+pytest -m "not lento"       # pula os 2 que carregam o modelo de verdade
 pytest --cov                # com cobertura
 ```
 
@@ -210,7 +223,10 @@ pytest --cov                # com cobertura
 
 O sistema grava a linha de estado da vaga, nunca o quadro. Foto de pátio
 pode ter placa legível, e placa identifica pessoa por caminho indireto. O
-vídeo anotado só existe quando alguém pede com `--gravar`.
+vídeo anotado só existe quando alguém pede com `--gravar`, e o arquivo enviado
+ao painel é apagado assim que a leitura termina.
+
+As decisões do projeto, com o que cada uma custa, estão em [docs/adr](docs/adr).
 
 ## Base de dados
 

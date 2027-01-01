@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 
 from .captura import Fonte
-from .deteccao import DetectorBase, DetectorVagas
 from .desenho import anotar, legenda
+from .deteccao import DetectorBase, DetectorVagas
 from .mapa import Mapa
 from .ocupacao import LIMIAR_COBERTURA, decidir_por_vaga, decidir_por_veiculo
 from .pdi import DetectorClassico
@@ -22,7 +22,7 @@ class Baliza:
     def __init__(
         self,
         mapa: Mapa,
-        detector: DetectorBase,
+        detector: DetectorBase | DetectorClassico,
         limiar: float = LIMIAR_COBERTURA,
         janela_suavizacao: int = 5,
         registro: Registro | None = None,
@@ -37,6 +37,11 @@ class Baliza:
     def por_vaga(self) -> bool:
         return isinstance(self.detector, DetectorVagas)
 
+    def reiniciar(self) -> None:
+        """Esquece as leituras anteriores, para começar outro vídeo do zero."""
+        if self.suavizador is not None:
+            self.suavizador.esquecer()
+
     def processar(self, quadro: np.ndarray, suavizar: bool = True) -> Resultado:
         if isinstance(self.detector, DetectorClassico):
             # A PDI já decide cada polígono. Converter a decisão em caixa e
@@ -46,7 +51,7 @@ class Baliza:
                 leituras=[
                     Leitura(vaga.id, Estado.OCUPADA if ocupada else Estado.LIVRE,
                             classe_detectada="veiculo_por_pdi" if ocupada else None)
-                    for vaga, ocupada in zip(self.mapa, ocupadas)
+                    for vaga, ocupada in zip(self.mapa, ocupadas, strict=True)
                 ],
                 ms_inferencia=self.detector.ms_ultima_inferencia,
             )
@@ -73,6 +78,8 @@ class Baliza:
         """Processa a fonte inteira. Devolve um resultado por quadro lido."""
         import cv2
 
+        self.reiniciar()
+
         resultados: list[Resultado] = []
         escritor = None
         janela = f"Baliza - {self.mapa.camera}"
@@ -94,7 +101,7 @@ class Baliza:
                         fps = fonte.fps if fonte.fps and fonte.fps > 1 else 5.0
                         escritor = cv2.VideoWriter(
                             str(gravar),
-                            cv2.VideoWriter_fourcc(*"mp4v"),
+                            cv2.VideoWriter.fourcc(*"mp4v"),
                             fps,
                             (largura, altura),
                         )

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "baliza"
-version = "1.0.0"
+version = "1.1.0"
 description = "Ocupacao de vagas de estacionamento a partir de camera fixa"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -16,8 +16,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-painel = ["streamlit>=1.35", "pandas>=2.0", "plotly>=5.20"]
-dev = ["pytest>=7.4", "pytest-cov>=4.1"]
+painel = ["streamlit>=1.35", "pandas>=2.0", "altair>=5"]
+dev = ["pytest>=7.4", "pytest-cov>=4.1", "ruff>=0.14,<1", "mypy>=1.18,<3"]
 
 [project.scripts]
 baliza = "baliza.cli:main"
@@ -27,9 +27,30 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 addopts = "-q"
 markers = ["lento: usa o modelo de verdade ou varre a base inteira"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+# A linha longa que sobra depois do formatador é texto, e quebrar texto não ajuda.
+ignore = ["E501"]
+
+[tool.mypy]
+files = ["src"]
+mypy_path = "src"
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+[[tool.mypy.overrides]]
+# O pacote do detector pesa centenas de megabytes e não publica tipos.
+module = ["ultralytics.*", "torch.*"]
+ignore_missing_imports = true
 
 [tool.coverage.run]
 source = ["src/baliza"]

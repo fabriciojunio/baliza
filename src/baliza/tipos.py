@@ -67,15 +67,15 @@ class Resultado:
 
     @property
     def livres(self) -> int:
-        return sum(1 for l in self.leituras if l.estado is Estado.LIVRE)
+        return sum(1 for leitura in self.leituras if leitura.estado is Estado.LIVRE)
 
     @property
     def ocupadas(self) -> int:
-        return sum(1 for l in self.leituras if l.estado is Estado.OCUPADA)
+        return sum(1 for leitura in self.leituras if leitura.estado is Estado.OCUPADA)
 
     @property
     def sem_leitura(self) -> int:
-        return sum(1 for l in self.leituras if l.estado is Estado.SEM_LEITURA)
+        return sum(1 for leitura in self.leituras if leitura.estado is Estado.SEM_LEITURA)
 
     @property
     def total(self) -> int:

@@ -17,8 +17,8 @@ import shutil
 from pathlib import Path
 
 import cv2
-
 import divisao
+
 from baliza import pklot
 from baliza.mapa import dividir_em_setores
 from baliza.tipos import Estado
@@ -84,7 +84,7 @@ def montar_video(fotos: list[pklot.Foto], saida: Path, fps: int = 8) -> int:
     altura, largura = primeiro.shape[:2]
     saida.parent.mkdir(parents=True, exist_ok=True)
     escritor = cv2.VideoWriter(
-        str(saida), cv2.VideoWriter_fourcc(*"mp4v"), fps, (largura, altura)
+        str(saida), cv2.VideoWriter.fourcc(*"mp4v"), fps, (largura, altura)
     )
     escritas = 0
     for foto in fotos:
@@ -219,8 +219,8 @@ def main() -> int:
 
     grade = None
     if args.janelas:
-        c, l = args.janelas.lower().split("x")
-        grade = (int(c), int(l))
+        c, linhas_grade = args.janelas.lower().split("x")
+        grade = (int(c), int(linhas_grade))
 
     relatorio = {}
     if args.parte in ("videos", "tudo"):
@@ -243,6 +243,12 @@ def main() -> int:
             anterior[chave] = valor
     caminho.write_text(json.dumps(anterior, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\n{caminho}")
+
+    # Com --limite o histórico fica menor que o vídeo, e as horas não casariam.
+    if args.parte in ("anotado", "tudo") and args.limite is None:
+        import ler_horarios
+
+        return ler_horarios.main()
     return 0
 
 

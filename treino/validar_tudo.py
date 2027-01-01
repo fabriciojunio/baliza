@@ -24,9 +24,9 @@ import json
 from pathlib import Path
 
 import cv2
-
 import divisao
 import montar_demo
+
 from baliza import pklot
 from baliza.deteccao import abrir_detector
 from baliza.mapa import Mapa
@@ -51,8 +51,8 @@ class Placar:
         self.ocupadas = self.livres = self.sem_leitura = self.sem_gabarito = 0
 
     def somar(self, leituras, verdade):
-        for l in leituras:
-            real = verdade.get(l.vaga_id)
+        for leitura in leituras:
+            real = verdade.get(leitura.vaga_id)
             if real is None:
                 # O XML do PKLot as vezes deixa de anotar uma vaga num quadro.
                 # Essa leitura nao entra na conta, e por isso ela e contada
@@ -64,9 +64,9 @@ class Placar:
                 self.ocupadas += 1
             else:
                 self.livres += 1
-            if l.estado is Estado.SEM_LEITURA:
+            if leitura.estado is Estado.SEM_LEITURA:
                 self.sem_leitura += 1
-            elif l.estado is real:
+            elif leitura.estado is real:
                 self.certas += 1
             elif real is Estado.OCUPADA:
                 self.falso_livre += 1

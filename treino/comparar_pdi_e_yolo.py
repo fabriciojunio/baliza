@@ -142,7 +142,7 @@ def main() -> int:
     except ValueError as erro:
         print(f"erro: {erro}", file=sys.stderr)
         return 2
-    for pontos, rot in zip(pontos_por_img, rotulos_por_img):
+    for pontos, rot in zip(pontos_por_img, rotulos_por_img, strict=True):
         pred_pdi += [int(p >= cal.limiar) for p in pontos]
         y_true += rot
 

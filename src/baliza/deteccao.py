@@ -16,8 +16,12 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .tipos import Deteccao
+
+if TYPE_CHECKING:
+    from .pdi import DetectorClassico
 
 # Índices do COCO que interessam num estacionamento.
 CLASSES_VEICULO_COCO = {2: "carro", 3: "moto", 5: "onibus", 7: "caminhao"}
@@ -121,7 +125,8 @@ def nms(deteccoes: list[Deteccao], limiar_iou: float = 0.55) -> list[Deteccao]:
     O mesmo carro aparece em duas janelas vizinhas quando cai na faixa de
     sobreposição, e sem isso ele viraria dois carros.
     """
-    from .geometria import caixa_para_poligono, iou as iou_poligono
+    from .geometria import caixa_para_poligono
+    from .geometria import iou as iou_poligono
 
     ordenadas = sorted(deteccoes, key=lambda d: d.confianca, reverse=True)
     mantidas: list[Deteccao] = []
@@ -200,7 +205,7 @@ class DetectorEmJanelas(DetectorVeiculos):
         self.ms_ultima_inferencia = (time.perf_counter() - inicio) * 1000
 
         deteccoes = []
-        for (x1, y1, _, _), resultado in zip(recortes, resultados):
+        for (x1, y1, _, _), resultado in zip(recortes, resultados, strict=True):
             for caixa in resultado.boxes:
                 nome = CLASSES_VEICULO_COCO.get(int(caixa.cls))
                 if nome is None:
@@ -219,7 +224,7 @@ def abrir_detector(
     tamanho: int = 640,
     dispositivo: str | None = "auto",
     janelas: tuple[int, int] | None = None,
-) -> DetectorBase:
+) -> DetectorBase | DetectorClassico:
     if modo == "veiculos":
         if janelas:
             return DetectorEmJanelas(

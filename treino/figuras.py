@@ -71,8 +71,8 @@ def main() -> int:
 
     grade = None
     if args.janelas:
-        c, l = args.janelas.lower().split("x")
-        grade = (int(c), int(l))
+        c, linhas_grade = args.janelas.lower().split("x")
+        grade = (int(c), int(linhas_grade))
 
     SAIDA.mkdir(parents=True, exist_ok=True)
     detector = abrir_detector(args.modo, args.pesos, tamanho=args.tamanho, janelas=grade)
@@ -94,11 +94,11 @@ def main() -> int:
         else:
             resultado = decidir_por_veiculo(mapa, deteccoes, limiar=args.limiar)
 
-        certas = sum(1 for l in resultado.leituras
-                     if verdadeiro.get(l.vaga_id) is l.estado)
-        falso_livre = sum(1 for l in resultado.leituras
-                          if l.estado is Estado.LIVRE
-                          and verdadeiro.get(l.vaga_id) is Estado.OCUPADA)
+        certas = sum(1 for leitura in resultado.leituras
+                     if verdadeiro.get(leitura.vaga_id) is leitura.estado)
+        falso_livre = sum(1 for leitura in resultado.leituras
+                          if leitura.estado is Estado.LIVRE
+                          and verdadeiro.get(leitura.vaga_id) is Estado.OCUPADA)
 
         caminho = SAIDA / f"{apelido}_{args.rotulo}.jpg"
         cv2.imwrite(str(caminho), legenda(anotar(quadro, mapa, resultado)),

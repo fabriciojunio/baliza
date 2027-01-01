@@ -32,7 +32,7 @@ def test_normalizacao_offline_repete_desvio_amostral_da_calibracao(normalizacao)
     cal = Calibracao(normalizacao=normalizacao)
     blocos = [np.arange(10.0).reshape(2, 5), np.arange(15.0, 30.0).reshape(3, 5)]
     pontos = script.pontuar_blocos(cal, blocos)
-    for bloco, pontuacao in zip(blocos, pontos):
+    for bloco, pontuacao in zip(blocos, pontos, strict=True):
         base = np.vstack(blocos) if normalizacao == "camera" else bloco
         esperado = (bloco[:, 0] - base[:, 0].mean()) / base[:, 0].std(ddof=1)
         assert np.allclose(pontuacao, esperado)

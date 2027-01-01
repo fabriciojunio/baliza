@@ -19,7 +19,7 @@ def treinar(dados: str, pesos: str, epocas: int, tamanho: int, lote: int,
     from ultralytics import YOLO
 
     modelo = YOLO(pesos)
-    tentativas = [lote] + [l for l in (4, 2, 1) if l < lote]
+    tentativas = [lote] + [menor for menor in (4, 2, 1) if menor < lote]
     ultimo_erro = None
 
     for tentativa in tentativas:

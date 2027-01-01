@@ -132,7 +132,7 @@ def listar_fotos(
 
 def dias_disponiveis(raiz: str | Path, estacionamento: str) -> list[str]:
     base = _raiz_das_fotos(Path(raiz)) / estacionamento
-    dias = set()
+    dias: set[str] = set()
     for clima in CLIMAS:
         pasta = base / clima
         if pasta.is_dir():

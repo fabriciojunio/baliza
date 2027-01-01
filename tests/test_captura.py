@@ -21,7 +21,7 @@ def imagem(tmp_path):
 @pytest.fixture
 def video(tmp_path):
     caminho = tmp_path / "video.mp4"
-    escritor = cv2.VideoWriter(str(caminho), cv2.VideoWriter_fourcc(*"mp4v"), 10, (60, 40))
+    escritor = cv2.VideoWriter(str(caminho), cv2.VideoWriter.fourcc(*"mp4v"), 10, (60, 40))
     for i in range(20):
         escritor.write(np.full((40, 60, 3), i * 5, dtype=np.uint8))
     escritor.release()

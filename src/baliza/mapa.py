@@ -83,7 +83,7 @@ class Mapa:
         )
 
     @classmethod
-    def de_dicionario(cls, dados: dict) -> "Mapa":
+    def de_dicionario(cls, dados: dict) -> Mapa:
         try:
             vagas = [
                 Vaga(
@@ -105,7 +105,7 @@ class Mapa:
         )
 
     @classmethod
-    def carregar(cls, caminho: str | Path) -> "Mapa":
+    def carregar(cls, caminho: str | Path) -> Mapa:
         caminho = Path(caminho)
         if not caminho.exists():
             raise FileNotFoundError(f"mapa nao encontrado: {caminho}")
@@ -135,7 +135,7 @@ def dividir_em_setores(mapa: Mapa, colunas: int = 2) -> Mapa:
     for vaga in mapa.vagas:
         x = vaga.centro[0]
         setor = nomes[-1]
-        for nome, limite in zip(nomes, limites):
+        for nome, limite in zip(nomes, limites, strict=True):
             if x <= limite:
                 setor = nome
                 break

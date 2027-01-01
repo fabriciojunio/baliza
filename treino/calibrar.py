@@ -17,13 +17,12 @@ import random
 from pathlib import Path
 
 import cv2
+import divisao
 
 from baliza import pklot
 from baliza.deteccao import abrir_detector
 from baliza.geometria import fracao_coberta
 from baliza.tipos import Estado
-
-import divisao
 
 TETO_FALSO_LIVRE = 0.03
 
@@ -112,8 +111,8 @@ def main() -> int:
         print(f"{linha['limiar']:>8.2f} {linha['acuracia']:>9.4f}"
               f" {linha['falso_livre']:>12.4f} {linha['falso_ocupado']:>14.4f}")
 
-    aceitaveis = [l for l in linhas if (l["falso_livre"] or 1) <= TETO_FALSO_LIVRE]
-    escolhido = max(aceitaveis or linhas, key=lambda l: l["acuracia"])
+    aceitaveis = [linha for linha in linhas if (linha["falso_livre"] or 1) <= TETO_FALSO_LIVRE]
+    escolhido = max(aceitaveis or linhas, key=lambda linha: linha["acuracia"])
     print(f"\nescolhido: limiar {escolhido['limiar']:.2f}"
           f" (acuracia {escolhido['acuracia']:.4f},"
           f" falso livre {escolhido['falso_livre']:.4f})")

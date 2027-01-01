@@ -21,6 +21,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "src"))
 
 import divisao  # noqa: E402
+
 from baliza.captura import FonteVideo  # noqa: E402
 from baliza.deteccao import abrir_detector  # noqa: E402
 from baliza.mapa import Mapa  # noqa: E402

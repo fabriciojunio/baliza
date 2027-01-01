@@ -73,3 +73,20 @@ def test_dois_quadros_no_mesmo_segundo_nao_se_misturam():
         r.gravar("patio", resultado(1), primeiro)
         r.gravar("patio", resultado(3), segundo if segundo != primeiro else primeiro + "x")
         assert len(r.serie_ocupacao("patio")) == 2
+
+
+def test_series_alinha_as_vagas_no_tempo():
+    with Registro(":memory:") as r:
+        r.gravar("patio", Resultado([Leitura("1", Estado.LIVRE), Leitura("2", Estado.OCUPADA)]), "t1")
+        r.gravar("patio", Resultado([Leitura("2", Estado.LIVRE)]), "t2")
+        r.gravar("outro", Resultado([Leitura("9", Estado.LIVRE)]), "t3")
+        r.gravar("patio", Resultado([Leitura("1", Estado.OCUPADA), Leitura("2", Estado.LIVRE)]), "t4")
+        assert r.series("patio") == {
+            "1": [Estado.LIVRE, Estado.SEM_LEITURA, Estado.OCUPADA],
+            "2": [Estado.OCUPADA, Estado.LIVRE, Estado.LIVRE],
+        }
+
+
+def test_series_de_camera_desconhecida():
+    with Registro(":memory:") as r:
+        assert r.series("nenhuma") == {}

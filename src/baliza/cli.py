@@ -74,7 +74,8 @@ def _comando_rodar(args) -> int:
     except (OSError, ValueError) as erro:
         print(f"erro: {erro}", file=sys.stderr)
         return 2
-    registro = Registro(args.banco) if args.banco else None
+    # O CSV sai do histórico. Sem banco pedido, o histórico mora na memória.
+    registro = Registro(args.banco or ":memory:") if args.banco or args.csv else None
     sistema = Baliza(mapa, detector, limiar=args.limiar, janela_suavizacao=args.janela,
                      registro=registro)
 

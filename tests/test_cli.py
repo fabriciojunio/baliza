@@ -205,3 +205,22 @@ def test_classico_falha_com_erro_claro_para_calibracao_invalida(
                    "--detector", "classico", "--pesos", str(cal)])
     assert codigo == 2
     assert "erro:" in capsys.readouterr().err
+
+
+def test_csv_sai_mesmo_sem_pedir_banco(tmp_path, mapa_de_quatro, quadro):
+    import json
+
+    import cv2
+
+    from baliza.pdi import Calibracao
+
+    mapa = tmp_path / "mapa.json"
+    mapa_de_quatro.salvar(mapa)
+    imagem = tmp_path / "patio.png"
+    assert cv2.imwrite(str(imagem), quadro)
+    calibracao = tmp_path / "calibracao.json"
+    calibracao.write_text(json.dumps(Calibracao(limiar=2.0).como_dict()), encoding="utf-8")
+    saida = tmp_path / "historico.csv"
+    assert main(["rodar", str(imagem), "--mapa", str(mapa), "--detector", "classico",
+                 "--pesos", str(calibracao), "--csv", str(saida)]) == 0
+    assert len(saida.read_text(encoding="utf-8").splitlines()) == 5

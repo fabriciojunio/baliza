@@ -15,6 +15,7 @@ baliza demonstracao                                   # runs the bundled package
 baliza rodar demo/patios/ufpr04.mp4 --mapa demo/mapas/ufpr04.json --mostrar
 baliza rodar 0 --mapa meu_patio.json --mostrar        # live camera
 streamlit run painel/app.py                           # dashboard in the browser
+baliza indicadores demo/historico/ufpr04.db           # how the lot was used
 ```
 
 A window opens showing the lot with every space outlined, green for free and red
@@ -119,6 +120,19 @@ a space unannotated in a frame, and a reading with no ground truth does not coun
 This affects 0.99% of the pairs on UFPR04 and 0.04% on the other two, and it is
 recorded under `sem_gabarito` in the same file.
 
+## How the lot was used
+
+The history answers more than "how many spaces are free". The `indicadores` command and the
+dashboard show when the lot fills up, how long cars stay and which spaces nobody uses.
+
+![Hourly occupancy at PUCPR according to each detector](docs/figuras/indicadores-pucpr.svg)
+
+The figure is also the best reason to measure a detector before trusting it. Same lot, same day:
+the detector that gets 98.0% of the spaces right found an average occupancy of 67.8%. The one
+that gets 43.5% right found 12.5%, with thirty spaces nobody would have used and the peak at the
+time the lot empties. The full account is in [docs/INDICADORES.md](docs/INDICADORES.md) (in
+Portuguese).
+
 ## The space map
 
 The system needs to know where each space is in the frame. That is a JSON file with
@@ -202,8 +216,8 @@ example, `--completo --saida dados/yolo-completo-corrigido` and train with the n
 ## Tests
 
 ```
-pytest                      # the whole suite, 111 tests
-pytest -m "not lento"       # skips the only one that loads the real model
+pytest                      # the whole suite, 241 tests
+pytest -m "not lento"       # skips the 2 that load the real model
 pytest --cov                # with coverage
 ```
 
@@ -211,7 +225,8 @@ pytest --cov                # with coverage
 
 The system stores the state of each space as a line, never the frame. A photo of a
 parking lot may show readable license plates, and a plate identifies a person
-indirectly. The annotated video only exists when someone asks for it with `--gravar`.
+indirectly. The annotated video only exists when someone asks for it with `--gravar`, and
+a file sent to the dashboard is deleted as soon as it has been read.
 
 ## Dataset
 
